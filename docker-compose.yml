@@ -1,0 +1,74 @@
+# Team 6 - Distributed Elasticsearch cluster (3 data nodes + Kibana, optional 4th node)
+x-es-node: &es-node
+  image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+  restart: unless-stopped
+  ulimits:
+    memlock: { soft: -1, hard: -1 }
+    nofile: { soft: 65536, hard: 65536 }
+  networks: [esnet]
+  healthcheck:
+    test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+    interval: 15s
+    timeout: 10s
+    retries: 20
+
+x-es-env: &es-env
+  cluster.name: ${CLUSTER_NAME}
+  discovery.seed_hosts: node-1,node-2,node-3
+  cluster.initial_master_nodes: node-1,node-2,node-3
+  xpack.security.enabled: "false"      # demo only - enable TLS/auth for anything real
+  xpack.ml.enabled: "false"
+  bootstrap.memory_lock: "false"
+  ES_JAVA_OPTS: -Xms${ES_HEAP} -Xmx${ES_HEAP}
+
+services:
+  node-1:
+    <<: *es-node
+    container_name: node-1
+    environment: { <<: *es-env, node.name: node-1 }
+    volumes: [node1-data:/usr/share/elasticsearch/data]
+    ports: ["9200:9200"]          # main entry point / coordinating node
+
+  node-2:
+    <<: *es-node
+    container_name: node-2
+    environment: { <<: *es-env, node.name: node-2 }
+    volumes: [node2-data:/usr/share/elasticsearch/data]
+    ports: ["9201:9200"]
+
+  node-3:
+    <<: *es-node
+    container_name: node-3
+    environment: { <<: *es-env, node.name: node-3 }
+    volumes: [node3-data:/usr/share/elasticsearch/data]
+    ports: ["9202:9200"]
+
+  # Horizontal-scaling demo: not started by default.
+  #   docker compose --profile scale up -d node-4
+  node-4:
+    <<: *es-node
+    container_name: node-4
+    profiles: [scale]
+    environment: { <<: *es-env, node.name: node-4 }
+    volumes: [node4-data:/usr/share/elasticsearch/data]
+    ports: ["9203:9200"]
+    depends_on: { node-1: { condition: service_healthy } }
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
+    container_name: kibana
+    restart: unless-stopped
+    networks: [esnet]
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://node-1:9200","http://node-2:9200","http://node-3:9200"]'
+    ports: ["5601:5601"]
+    depends_on: { node-1: { condition: service_healthy } }
+
+networks:
+  esnet: { driver: bridge }
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
+  node4-data:
