@@ -12,6 +12,9 @@ if a.recreate:
     try: es("DELETE", f"/{INDEX}")
     except SystemExit: pass
 
+KW = {"type": "keyword"}
+MONEY = {"type": "scaled_float", "scaling_factor": 100}
+# Schema of the Kaggle "Global B2B Invoice and Payments" dataset (train_invoices.csv / test_invoices.csv)
 mapping = {
   "settings": {
     "number_of_shards": a.shards,
@@ -19,19 +22,23 @@ mapping = {
     "refresh_interval": "30s",
   },
   "mappings": {"properties": {
-    "invoice_id":     {"type": "keyword"},
-    "invoice_date":   {"type": "date"},
-    "outlet_id":      {"type": "keyword"},
-    "outlet_name":    {"type": "keyword"},
-    "city":           {"type": "keyword"},
-    "product_id":     {"type": "keyword"},
-    "product_name":   {"type": "text", "fields": {"raw": {"type": "keyword"}}},
-    "category":       {"type": "keyword"},
-    "quantity":       {"type": "integer"},
-    "unit_price":     {"type": "scaled_float", "scaling_factor": 100},
-    "sales_price":    {"type": "scaled_float", "scaling_factor": 100},
-    "discount":       {"type": "scaled_float", "scaling_factor": 100},
-    "payment_method": {"type": "keyword"},
+    "invoice_id": KW, "invoice_number": KW,
+    "invoice_date": {"type": "date", "format": "yyyy-MM-dd"},
+    "due_date": {"type": "date", "format": "yyyy-MM-dd"},
+    "payment_date": {"type": "date", "format": "yyyy-MM-dd"},
+    "customer_id": KW,
+    "customer_name": {"type": "text", "fields": {"raw": KW}},
+    "customer_email": {"type": "keyword", "index": False, "doc_values": False},
+    "customer_city": KW, "customer_state": KW, "customer_country": KW,
+    "vendor_id": KW, "vendor_name": KW,
+    "product_id": KW, "product_category": KW, "product_name": KW,
+    "quantity": {"type": "integer"},
+    "unit_price": MONEY, "subtotal": MONEY, "discount_amount": MONEY, "tax_amount": MONEY,
+    "shipping_cost": MONEY, "total_amount": MONEY,
+    "discount_percent": {"type": "float"}, "tax_percent": {"type": "float"},
+    "currency": KW, "payment_method": KW, "payment_status": KW,
+    "order_channel": KW, "sales_rep": KW,
+    "is_overdue": {"type": "byte"},
   }},
 }
 print(es("PUT", f"/{INDEX}", mapping))
