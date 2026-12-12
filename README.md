@@ -28,6 +28,12 @@ To use a different CSV: adjust the mappings in `scripts/create_index.py`, run it
 
 Run with Git Bash/WSL.
 
+### Rajkumar's part - replication and fault tolerance
+With ingestion finished, one replica and the three default nodes running, use
+`python queries/rajkumar_failover.py` from PowerShell. This stops one primary owner, checks
+promotion and search results through node-1, then restarts the node and checks recovery.
+See [Windows setup and live demo](REPORT_rajkumar.md).
+
 ### Varshain's part - distributed aggregation
 ```bash
 python queries/varshain_demo.py              # plan, avg, shards, coord, nested, stats (bench is opt-in)
