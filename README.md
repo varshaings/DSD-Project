@@ -67,3 +67,8 @@ Large loads are faster with `create_index.py --replicas 0 --recreate`, then set 
 3. Security is disabled (demo only). Elasticsearch needs `vm.max_map_count>=262144` on Linux EC2
    (`sudo sysctl -w vm.max_map_count=262144`); Docker Desktop on Windows handles this itself.
 4. Dataset isn't chosen yet; "3.2 GB" should be confirmed. Generator is only a placeholder.
+
+### If Docker's engine dies / returns "500 Internal Server Error" / "no route to host"
+The Docker VM was freezing from memory pressure (3 ES nodes + Kibana in ~3.5 GB). Fixed by creating
+`%USERPROFILE%\.wslconfig` with `[wsl2] memory=3584MB`, `swap=6GB`, `swapFile=D:\\wsl_swap\\swap.vhdx`, then
+`wsl --shutdown` and reopening Docker Desktop. After a reboot wait ~3 min for the cluster to turn green before running the demo.
